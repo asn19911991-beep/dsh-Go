@@ -11,7 +11,8 @@
 #   tooling/build-apk.sh --dry-run -f all      print the commands, build nothing
 #   tooling/build-apk.sh -- --dart-define=K=V  extra flags for `flutter build apk`
 #
-#   -f, --flavor arm64|x64|all       default arm64
+#   -f, --flavor arm64|x64|armv7|all default arm64
+#   armv7 is a remote-only 32-bit ARM build; use --debug until an armhf runtime exists.
 #   --release | --debug | --profile  default --release
 #   -t, --target FILE                Dart entry point, relative to app/
 #   -n, --build-number N             use 2..2100000000 instead of the build minute (never lower than installed)
@@ -72,9 +73,9 @@ while (($#)); do
 done
 
 case "$flavor" in
-  arm64 | x64) flavors=("$flavor") ;;
+  arm64 | x64 | armv7) flavors=("$flavor") ;;
   all) flavors=(arm64 x64) ;;
-  *) die "flavor is arm64, x64 or all: $flavor" ;;
+  *) die "flavor is arm64, x64, armv7 or all: $flavor" ;;
 esac
 for arg in "${extra[@]}"; do
   case "$arg" in
@@ -105,7 +106,7 @@ else
 fi
 when=$(python3 "$ROOT/tooling/build_number.py" --decode "$code" 2>/dev/null || echo "custom")
 
-platform_of() { case "$1" in arm64) echo android-arm64 ;; x64) echo android-x64 ;; esac; }
+platform_of() { case "$1" in arm64) echo android-arm64 ;; x64) echo android-x64 ;; armv7) echo android-arm ;; esac; }
 
 # Beta channel token: handed to flutter in a JSON file (600, shredded on exit),
 # so it never shows up in the commands printed here.
@@ -172,6 +173,9 @@ fi
 # Check every selected flavor before starting any build or writing build config.
 # Debug/profile may intentionally exercise UI without a bundled runtime.
 if [[ $mode == release ]]; then
+  for f in "${flavors[@]}"; do
+    [[ $f != armv7 ]] || die "armv7 is remote-only for now; use --debug until the 32-bit Linux runtime is ported"
+  done
   python3 -I "$ROOT/tooling/check_runtime_bundle.py" "${flavors[@]}"
 fi
 

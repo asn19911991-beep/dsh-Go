@@ -383,7 +383,10 @@ build_abi() {
   case "$abi" in
     arm64-v8a) ubuntu_arch=arm64; node_arch=arm64; npm_cpu=arm64; termux_arch=aarch64; elf_name="ARM aarch64" ;;
     x86_64)    ubuntu_arch=amd64; node_arch=x64;   npm_cpu=x64;   termux_arch=x86_64;  elf_name="x86-64" ;;
-    *) die "unknown ABI $abi (use arm64-v8a or x86_64)" ;;
+    armv7|armeabi-v7a)
+      die "ARMv7 local runtime is not implemented: verified Ubuntu armhf, Node linux-armv7l, CPython armhf, Termux armhf packages, and JNI ELF audits are still required. The Android armv7 flavor remains remote-only."
+      ;;
+    *) die "unknown ABI $abi (supported runtime ABIs: arm64-v8a, x86_64; Android armv7 is remote-only)" ;;
   esac
   log "=== $abi ==="
   local work="$WORK/$abi" out="$OUT/$abi"
