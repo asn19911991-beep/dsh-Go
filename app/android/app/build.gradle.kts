@@ -143,6 +143,13 @@ android {
             dimension = "abi"
             ndk { abiFilters += "x86_64" }
         }
+        // 32-bit ARM phones (e.g. Galaxy J7 Prime 2). This flavor is remote-only:
+        // it intentionally ships no bundled Linux runtime until the armhf runtime
+        // toolchain and every native dependency have been audited.
+        create("armv7") {
+            dimension = "abi"
+            ndk { abiFilters += "armeabi-v7a" }
+        }
     }
 
     sourceSets {
