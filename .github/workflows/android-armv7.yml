@@ -8,6 +8,7 @@ on:
     paths:
       - "app/**"
       - "packages/**"
+      - "runtime/**"
       - "tooling/build-apk.sh"
       - ".github/workflows/android-armv7.yml"
 
@@ -41,6 +42,27 @@ jobs:
 
       - name: Build ARMv7 remote-only APK
         run: bash tooling/build-apk.sh --debug --no-companion --no-star -f armv7
+
+      - name: Verify APK ABI layout
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+
+          apk = Path("app/build/app/outputs/flutter-apk/app-armv7-debug.apk")
+          if not apk.is_file() or apk.stat().st_size == 0:
+              raise SystemExit("ARMv7 APK is missing or empty")
+          with zipfile.ZipFile(apk) as archive:
+              names = archive.namelist()
+          armv7 = [name for name in names if name.startswith("lib/armeabi-v7a/") and name.endswith(".so")]
+          if not armv7:
+              raise SystemExit("APK contains no armeabi-v7a native libraries")
+          forbidden = [name for name in names if name.startswith(("lib/arm64-v8a/", "lib/x86_64/", "lib/x86/"))]
+          if forbidden:
+              raise SystemExit("APK unexpectedly contains other ABI libraries: " + ", ".join(forbidden[:10]))
+          print("Verified ARMv7 native libraries:")
+          print("\\n".join(armv7))
+          PY
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
