@@ -61,3 +61,28 @@ The port is complete only when the runtime builder produces
 libraries; the manifest and ELF audit pass; the Android APK includes those
 assets; and a physical Android 9 ARMv7 device successfully starts the local
 runtime. Until then, keep ARMv7 release builds blocked.
+
+## Dependency audit notes (2026-12-19)
+
+The current Flutter lockfile resolves `sherpa_onnx` 1.13.4,
+`sherpa_onnx_android_arm64` 1.13.4,
+`sherpa_onnx_android_armeabi` 1.13.4,
+`sherpa_onnx_android_x86` 1.13.4,
+`sherpa_onnx_android_x86_64` 1.13.4, and `flutter_webrtc` 1.6.3.
+The Android Gradle file also directly includes ONNX Runtime Android 1.27.0,
+Conscrypt Android 2.8.0, and libadb-android 3.1.1.
+
+This confirms that a package named `sherpa_onnx_android_armeabi` is present
+in the dependency graph; it does **not** by itself prove that all transitive
+native libraries are packaged as `armeabi-v7a`, nor that their minimum API
+and linker dependencies match Android 9. The ARMv7 build must inspect the
+actual AAR/JAR contents and final APK, then run `readelf -h` and
+`readelf -d` against every ELF object. In particular, validate
+`libonnxruntime.so`, Sherpa ONNX libraries, WebRTC libraries, Conscrypt,
+and libadb native libraries. Do not infer ABI compatibility from a package
+name or from a successful Gradle build.
+
+The current app's runtime source sets intentionally attach bundled Linux
+assets/JNI only to `arm64` and `x64`; there is no ARMv7 runtime source set.
+Keep it that way until the complete armhf runtime and the dependency audit
+both pass. A remote-only APK can still be useful without these local assets.
